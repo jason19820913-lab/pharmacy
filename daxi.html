@@ -134,6 +134,19 @@ var CLINIC = '大溪院區';
 var POLL_MS = 5000;
 var STALE_SEC = 300; // 資料時間超過5分鐘沒變動才顯示警告
 var _lastUpd = null, _lastChange = Date.now();
+var _lastFetch = 0, _count = 0;
+
+function two(n) { return (n < 10 ? '0' : '') + n; }
+
+// 每秒更新：現在時間（跳動時鐘）+ 幾秒前同步
+setInterval(function () {
+  var d = new Date();
+  var clock = two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds());
+  var sync = _lastFetch ? Math.round((Date.now() - _lastFetch) / 1000) + ' 秒前同步' : '連線中…';
+  document.getElementById('status').innerHTML =
+    '<span style="font-size:1.35em;font-weight:700">' + clock + '</span><br>' +
+    '等候人數 <b>' + _count + '</b> 人｜' + sync;
+}, 1000);
 
 function esc(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -157,10 +170,10 @@ function render(data) {
     grid.innerHTML = html;
   }
 
-  var upd = data.updated || '';
-  document.getElementById('status').innerHTML =
-    '等候人數 <b>' + list.length + '</b> 人<br>資料時間 ' + esc(upd || '—');
+  _count = list.length;
+  _lastFetch = Date.now();
 
+  var upd = data.updated || '';
   // 不比對裝置時鐘（電視/平板時間常不準），改看資料時間是否持續變動
   if (upd !== _lastUpd) {
     _lastUpd = upd;
