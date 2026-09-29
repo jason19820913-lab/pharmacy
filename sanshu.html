@@ -86,10 +86,17 @@
     text-align: center;
     flex-shrink: 0;
   }
+  .card .txt { display: flex; flex-direction: column; min-width: 0; }
   .card .name {
     font-size: clamp(38px, 5vw, 88px);
     font-weight: 700;
     letter-spacing: .04em;
+  }
+  .card .note {
+    color: #c0392b;
+    font-size: clamp(16px, 1.9vw, 34px);
+    font-weight: 700;
+    margin-top: .12em;
   }
   #empty {
     display: none;
@@ -164,8 +171,11 @@ function render(data) {
     empty.style.display = 'none';
     var html = '';
     for (var i = 0; i < list.length; i++) {
+      var note = list[i].note
+        ? '<div class="note">⚠ ' + esc(list[i].note) + '</div>' : '';
       html += '<div class="card"><span class="num">' + list[i].seq +
-              '</span><span class="name">' + esc(list[i].name) + '</span></div>';
+              '</span><div class="txt"><div class="name">' +
+              esc(list[i].name) + '</div>' + note + '</div></div>';
     }
     grid.innerHTML = html;
   }
