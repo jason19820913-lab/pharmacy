@@ -57,7 +57,60 @@
     font-size: clamp(16px, 2vw, 34px);
     font-weight: 700;
   }
-  main { flex: 1; padding: clamp(12px, 2vw, 32px); }
+  main {
+    flex: 1;
+    padding: clamp(12px, 2vw, 32px);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(12px, 1.5vw, 24px);
+  }
+  #queue { flex: 1; min-width: 0; }
+
+  /* YouTube 影片區：窄螢幕置於名單下方置中 */
+  #video { width: 100%; max-width: 680px; margin: 0 auto; display: none; }
+  #video .vbox {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: #0d241a;
+    border-radius: clamp(12px, 1.2vw, 22px);
+    overflow: hidden;
+    box-shadow: 0 3px 12px rgba(0,0,0,.18);
+  }
+  #video .vbox iframe {
+    position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+  }
+  #video .vcap {
+    text-align: center;
+    color: #4a6557;
+    font-size: clamp(13px, 1.2vw, 20px);
+    margin-top: 6px;
+  }
+  #promo { display: none; margin-top: clamp(10px, 1.2vw, 20px); }
+  #promo img {
+    width: 100%;
+    display: block;
+    border-radius: clamp(12px, 1.2vw, 22px);
+    box-shadow: 0 3px 12px rgba(0,0,0,.15);
+  }
+  /* 直式影片（Shorts）模式：9:16 填滿側欄高度，無下方空白 */
+  body.vertical #video { max-width: 420px; }
+  body.vertical #video .vbox {
+    aspect-ratio: 9 / 16;
+    max-height: 76vh;
+  }
+  /* 寬螢幕（電視橫式）：影片固定在右側 */
+  @media (min-width: 1100px) {
+    main { flex-direction: row; align-items: flex-start; }
+    #video {
+      width: 32%;
+      max-width: none;
+      margin: 0;
+      flex-shrink: 0;
+      position: sticky;
+      top: 12px;
+    }
+    body.vertical #video { width: 26%; }
+  }
 
   /* 領藥順序卡片：號碼 + 姓名，全部同等呈現 */
   #grid {
@@ -131,8 +184,15 @@
 <div id="stale">⚠ 資料連線更新中，順序可能非即時，請以現場叫號為準</div>
 <div id="notice">📋 如領第二、三次慢性處方箋，請直接告知藥師</div>
 <main>
-  <div id="grid"></div>
-  <div id="empty">目前沒有等候領藥的名單 🌿</div>
+  <div id="queue">
+    <div id="grid"></div>
+    <div id="empty">目前沒有等候領藥的名單 🌿</div>
+  </div>
+  <aside id="video">
+    <div class="vbox" id="vbox"></div>
+    <div class="vcap">擇木良食｜健康生活頻道</div>
+    <div id="promo"><img id="promo-img" alt="宣傳圖"></div>
+  </aside>
 </main>
 <footer>請憑健保卡至藥局櫃檯領藥｜順序依調劑完成時間排列，自動更新</footer>
 
@@ -208,6 +268,37 @@ function poll() {
 
 poll();
 setInterval(poll, POLL_MS);
+
+// YouTube 播放清單（config.js 設定 YT_PLAYLIST；留空則不顯示影片區）
+(function () {
+  if (typeof YT_PLAYLIST === 'undefined' || !YT_PLAYLIST) return;
+  if (typeof YT_VERTICAL !== 'undefined' && YT_VERTICAL) {
+    document.body.classList.add('vertical');
+  }
+  var src = 'https://www.youtube.com/embed/videoseries?list=' +
+            encodeURIComponent(YT_PLAYLIST) +
+            '&autoplay=1&mute=1&loop=1&rel=0&playsinline=1';
+  document.getElementById('vbox').innerHTML =
+    '<iframe src="' + src + '" allow="autoplay; encrypted-media" ' +
+    'allowfullscreen title="擇木良食"></iframe>';
+  document.getElementById('video').style.display = 'block';
+})();
+
+// 影片下方宣傳圖（config.js 設定 PROMO_IMAGES 陣列；多張每 10 秒輪播，空陣列則隱藏）
+(function () {
+  if (typeof PROMO_IMAGES === 'undefined' || !PROMO_IMAGES ||
+      PROMO_IMAGES.length === 0) return;
+  var img = document.getElementById('promo-img');
+  var idx = 0;
+  img.src = PROMO_IMAGES[0];
+  document.getElementById('promo').style.display = 'block';
+  if (PROMO_IMAGES.length > 1) {
+    setInterval(function () {
+      idx = (idx + 1) % PROMO_IMAGES.length;
+      img.src = PROMO_IMAGES[idx];
+    }, 10000);
+  }
+})();
 </script>
 </body>
 </html>
