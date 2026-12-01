@@ -139,11 +139,14 @@
     text-align: center;
     flex-shrink: 0;
   }
+  .card { overflow: hidden; }
   .card .txt { display: flex; flex-direction: column; min-width: 0; }
   .card .name {
     font-size: clamp(38px, 5vw, 88px);
     font-weight: 700;
     letter-spacing: .04em;
+    overflow-wrap: anywhere;
+    line-height: 1.12;
   }
   .card .note {
     color: #c0392b;
@@ -219,6 +222,14 @@ function esc(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
+// 名字過長（外籍姓名等）時依長度自動縮小字體，避免超出卡片
+function nameStyle(n) {
+  var len = String(n).length;
+  if (len <= 5) return '';
+  var pct = Math.max(42, Math.round(520 / len));
+  return ' style="font-size:' + pct + '%"';
+}
+
 function render(data) {
   var list = data.list || [];
   var grid = document.getElementById('grid');
@@ -234,7 +245,8 @@ function render(data) {
       var note = list[i].note
         ? '<div class="note">⚠ ' + esc(list[i].note) + '</div>' : '';
       html += '<div class="card"><span class="num">' + list[i].seq +
-              '</span><div class="txt"><div class="name">' +
+              '</span><div class="txt"><div class="name"' +
+              nameStyle(list[i].name) + '>' +
               esc(list[i].name) + '</div>' + note + '</div></div>';
     }
     grid.innerHTML = html;
