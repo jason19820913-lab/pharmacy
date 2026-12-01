@@ -145,7 +145,7 @@
     font-size: clamp(38px, 5vw, 88px);
     font-weight: 700;
     letter-spacing: .04em;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
     line-height: 1.12;
   }
   .card .note {
@@ -222,13 +222,28 @@ function esc(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
-// 名字過長（外籍姓名等）時依長度自動縮小字體，避免超出卡片
-function nameStyle(n) {
-  var len = String(n).length;
-  if (len <= 5) return '';
-  var pct = Math.max(42, Math.round(520 / len));
-  return ' style="font-size:' + pct + '%"';
+// 實測寬度自動縮字：中文名不折行；字塞不下就逐步縮小，
+// 縮到下限仍塞不下（超長外文名）才允許折行
+function fitNames() {
+  var els = document.querySelectorAll('.card .name');
+  for (var i = 0; i < els.length; i++) {
+    var el = els[i];
+    el.style.fontSize = '';
+    el.style.whiteSpace = 'nowrap';
+    el.style.overflowWrap = '';
+    var size = parseFloat(getComputedStyle(el).fontSize);
+    var guard = 30;
+    while (el.scrollWidth > el.clientWidth + 1 && size > 30 && guard-- > 0) {
+      size *= 0.93;
+      el.style.fontSize = size + 'px';
+    }
+    if (el.scrollWidth > el.clientWidth + 1) {
+      el.style.whiteSpace = 'normal';
+      el.style.overflowWrap = 'anywhere';
+    }
+  }
 }
+window.addEventListener('resize', fitNames);
 
 function render(data) {
   var list = data.list || [];
@@ -245,11 +260,11 @@ function render(data) {
       var note = list[i].note
         ? '<div class="note">⚠ ' + esc(list[i].note) + '</div>' : '';
       html += '<div class="card"><span class="num">' + list[i].seq +
-              '</span><div class="txt"><div class="name"' +
-              nameStyle(list[i].name) + '>' +
+              '</span><div class="txt"><div class="name">' +
               esc(list[i].name) + '</div>' + note + '</div></div>';
     }
     grid.innerHTML = html;
+    fitNames();
   }
 
   _count = list.length;
